@@ -21,7 +21,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 header("Location: kasir.php");
                 exit();
             }elseif ($row['peran'] === 'Manajer') {
-                header("Location: manager.php");
+                header("Location: menu.php");
                 exit();
             }
         } else {
@@ -117,7 +117,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <center>
     <div class="login-card">
         <div class="brand-header">
-            <img src="asset/logo_senja.png" alt="Logo Senja">
+            <img src="../asset/logo_senja.png" alt="Logo Senja">
             <h2>Kedai Kopi Senja</h2>
         </div>
 
