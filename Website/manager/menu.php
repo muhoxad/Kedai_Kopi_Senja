@@ -1,35 +1,77 @@
 <?php
+// 1. Mulai sesi & hubungkan ke database
 session_start();
-require_once 'koneksi.php'; //menghubungkan ke database
+include 'koneksi.php';
 
-//mengecek apakah sudah login dan peranya sudah sesuai
+// 2. Cek apakah sudah login sebagai Manajer
 if (!isset($_SESSION['username']) || $_SESSION['peran'] !== 'Manajer') {
     header("Location: login.php");
     exit();
 }
 
-// mengambil data menu di database
-$menu_list = [];
-$query = "SELECT * FROM menu ORDER BY id DESC";
-$result = mysqli_query($database, $query);
+$pesan = "";
 
-if ($result) {
-    while ($row = mysqli_fetch_assoc($result)) { //melakukan perurangan 
-        $menu_list[] = $row; //memasukan data menu kedalam array
+// 3. Logika tombol Impor Menu CSV
+if (isset($_POST['proses_impor'])) {
+    $nama_file = '../../impor/menu.csv';
 
+    if (file_exists($nama_file)) {
+        $buka_file = fopen($nama_file, "r");
+
+        while (($isi = fgetcsv($buka_file, 1000, ",")) !== FALSE) {
+            if ($isi[0] == "kode" || $isi[0] == "id" || $isi[0] == "kode_menu") {
+                continue;
+            }
+
+            $nama  = $isi[1];
+            $kat   = $isi[2];
+            $harga = $isi[3];
+
+            mysqli_query($database, "INSERT INTO menu (nama_menu, kategori, harga_jual) VALUES ('$nama', '$kat', '$harga')");
+        }
+
+        fclose($buka_file);
+        $pesan = "Berhasil impor data menu dari CSV!";
+    } else {
+        $pesan = "File menu.csv tidak ditemukan di folder impor!";
     }
 }
 
+// 4. Logika tombol Impor Resep CSV
+if (isset($_POST['proses_impor_resep'])) {
+    $nama_file_resep = '../../impor/resep.csv';
+
+    if (file_exists($nama_file_resep)) {
+        $buka_file = fopen($nama_file_resep, "r");
+
+        while (($isi = fgetcsv($buka_file, 1000, ",")) !== FALSE) {
+            if ($isi[0] == "kode" || $isi[0] == "kode_menu" || $isi[0] == "id") {
+                continue;
+            }
+
+            $kode_menu  = mysqli_real_escape_string($database, $isi[0]);
+            $nama_bahan = mysqli_real_escape_string($database, $isi[1]);
+            $takaran    = floatval($isi[2]);
+            $satuan     = mysqli_real_escape_string($database, $isi[3]);
+
+            mysqli_query($database, "INSERT INTO resep (kode_menu, nama_bahan, takaran, satuan) VALUES ('$kode_menu', '$nama_bahan', $takaran, '$satuan')");
+        }
+
+        fclose($buka_file);
+        $pesan = "Berhasil impor data resep dari CSV!";
+    } else {
+        $pesan = "File resep.csv tidak ditemukan di folder impor!";
+    }
+}
 ?>
 
 <!DOCTYPE html>
 <html lang="id">
-    <head>
+<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manager Kopi - Kelola Menu</title>
     <style>
-        /* Reset CSS & Font Utama */
         * {
             box-sizing: border-box;
             margin: 0;
@@ -41,8 +83,6 @@ if ($result) {
             height: 100vh;
             background-color: #f7f3ec;
         }
-
-        /* Sidebar Navigasi */
         .sidebar {
             width: 250px;
             background-color: #2c221e;
@@ -101,8 +141,6 @@ if ($result) {
         .logout-button:hover {
             background-color: #a93226;
         }
-
-        /* Konten Utama */
         .main-content {
             flex: 1;
             padding: 30px;
@@ -120,6 +158,11 @@ if ($result) {
             font-weight: bold;
             color: #2c221e;
         }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
         .btn-primary {
             background-color: #b86b35;
             color: #fff;
@@ -131,14 +174,31 @@ if ($result) {
             transition: 0.3s;
             font-size: 13px;
             text-decoration: none;
-            
         }
         .btn-primary:hover {
             background-color: #a05929;
-            
         }
-
-        /* Tabel Menu */
+        .btn-csv {
+            background-color: #27ae60;
+            color: #fff;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .btn-csv:hover {
+            background-color: #219653;
+        }
+        .alert {
+            background-color: #d4edda;
+            color: #155724;
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
         table {
             width: 100%;
             border-collapse: collapse;
@@ -170,6 +230,8 @@ if ($result) {
             cursor: pointer;
             font-size: 12px;
             transition: 0.2s;
+            text-decoration: none;
+            display: inline-block;
         }
         .btn-table:hover {
             background: #eee;
@@ -178,13 +240,11 @@ if ($result) {
 </head>
 <body>
 
-    <!-- tampilan sidebar -->
     <div class="sidebar">
         <div class="brand-header">
-            <img src="../asset/logo_senja.png" alt="Logo Kedai Kopi Senja">
+            <img src="../asset/logo_senja.png" alt="Logo">
             <span>Manager Kopi</span>
         </div>
-
         <ul>
             <li><a href="menu.php" class="active">Menu</a></li>
             <li><a href="bahan.php">Bahan</a></li>
@@ -197,14 +257,28 @@ if ($result) {
         <a href="logout.php" class="logout-button">Keluar</a>
     </div>
 
-    <!-- tampilan Utama -->
     <div class="main-content">
         <div class="header-top">
             <div class="section-title">Kelola Menu</div>
-            <a href="tambah_menu.php" class="btn-primary">+ Tambah Menu</a>
+            <div class="btn-group">
+                <!-- Tombol Impor Menu CSV -->
+                <form action="" method="POST" onsubmit="return confirm('Yakin ingin impor menu dari CSV?')">
+                    <button type="submit" name="proses_impor" class="btn-csv">📥 Impor Menu</button>
+                </form>
+
+                <!-- Tombol Impor Resep CSV -->
+                <form action="" method="POST" onsubmit="return confirm('Yakin ingin impor resep dari CSV?')">
+                    <button type="submit" name="proses_impor_resep" class="btn-csv" style="background-color: #d35400;">📥 Impor Resep</button>
+                </form>
+
+                <a href="tambah_menu.php" class="btn-primary">+ Tambah Menu</a>
+            </div>
         </div>
+
+        <?php if (!empty($pesan)): ?>
+            <div class="alert"><?php echo $pesan; ?></div>
+        <?php endif; ?>
         
-        <!-- tabel menu -->
         <table>
             <thead>
                 <tr>
@@ -215,33 +289,28 @@ if ($result) {
                     <th>Aksi</th>
                 </tr>
             </thead>
-            <tbody id="tabel-menu-body">
+            <tbody>
+                <?php
+                $tampil = mysqli_query($database, "SELECT * FROM menu");
+                $nomor = 1;
 
-             <!-- mengecek menu ada isinya atau tidak -->
-                <?php if (!empty($menu_list)): ?>
-                <?php $no = 1; foreach ($menu_list as $m): ?>
-                    <tr>
-                        <td><?php echo $no++; ?></td>  <!-- menampilkan nomor urut -->
-                       <td><strong><?php echo htmlspecialchars($m['nama_menu'] ?? '-'); ?></strong></td>  <!-- menampilkan nama menunya -->
-                        <td><?php echo htmlspecialchars($m['kategori'] ?? '-'); ?></td>  <!-- menampikan kategori -->
-                        <td>Rp <?php echo number_format($m['harga_jual'] ?? 0, 0, ',', '.'); ?></td>  <!-- menampilkan harga -->
-                         
-                        <!-- tombol -->
-                        <td>
-                            <a href="edit_menu.php?id=<?php echo $m['id']; ?>" class="btn-table">Edit</a>
-                            <a href="hapus_menu.php?id=<?php echo $m['id']; ?>" class="btn-table" style="color: #c0392b;" onclick="return confirm('Yakin ingin menghapus menu ini?')">Hapus</a>
-                        </td>
-
-                    </tr>
-                    <?php endforeach; ?>  <!-- mengambil perurangan -->
-                <?php else: ?>
-
-                    <!-- jika database kosong memunculkan ini -->
-                    <tr>
-                        <td colspan="5" style="text-align: center; color: #777;">Belum ada data menu.</td>
-                    </tr>
-                <?php endif; ?>   <!-- mengakhiri pengecekan--> 
-               
+                if (mysqli_num_rows($tampil) > 0) {
+                    while ($data = mysqli_fetch_assoc($tampil)) {
+                        echo "<tr>";
+                        echo "<td>" . $nomor++ . "</td>";
+                        echo "<td><strong>" . htmlspecialchars($data['nama_menu']) . "</strong></td>";
+                        echo "<td>" . htmlspecialchars($data['kategori']) . "</td>";
+                        echo "<td>Rp " . number_format($data['harga_jual'], 0, ',', '.') . "</td>";
+                        echo "<td>
+                                <a href='edit_menu.php?id=" . $data['id'] . "' class='btn-table'>Edit</a>
+                                <a href='hapus_menu.php?id=" . $data['id'] . "' class='btn-table' style='color: #c0392b;' onclick=\"return confirm('Yakin hapus menu ini?')\">Hapus</a>
+                              </td>";
+                        echo "</tr>";
+                    }
+                } else {
+                    echo "<tr><td colspan='5' style='text-align: center; color: #777;'>Belum ada data menu. Silakan klik tombol <b>Impor Menu</b> di atas.</td></tr>";
+                }
+                ?>
             </tbody>
         </table>  
     </div>

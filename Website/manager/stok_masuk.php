@@ -1,37 +1,43 @@
 <?php
+// 1. Memulai sesi login pengguna
 session_start();
+
+// 2. Menghubungkan ke file koneksi database
 require_once 'koneksi.php';
 
-// hanya manager ke halaman ini
+// 3. Mengecek apakah yang akses benar-benar Manajer
 if (!isset($_SESSION['username']) || $_SESSION['peran'] !== 'Manajer') {
     header("Location: login.php");
     exit();
 }
 
+// 4. Menyiapkan variabel penampung pesan sukses atau error
 $pesan = "";
 $error = "";
 
-//proses form jika ada data yang di kirim via post
+// 5. Mengecek apakah form dikirim menggunakan metode POST
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $bahan_id = intval($_POST['bahan_id']);
-    $jumlah_masuk = floatval($_POST['jumlah_masuk']);
-    $tanggal = date('Y-m-d H:i:s');
+    $bahan_id     = intval($_POST['bahan_id']);     // Mengambil ID bahan yang dipilih
+    $jumlah_masuk = floatval($_POST['jumlah_masuk']); // Mengambil jumlah stok yang dimasukkan
 
-    if($bahan_id > 0 && $jumlah_masuk > 0) {
-        //update/tambah stok bahan baku
+    // 6. Validasi sederhana: pastikan bahan dipilih dan jumlahnya lebih dari 0
+    if ($bahan_id > 0 && $jumlah_masuk > 0) {
+        
+        // 7. Perintah SQL untuk menambahkan stok lama dengan stok baru di tabel 'bahan_baku'
         $query_update = "UPDATE bahan_baku SET stok = stok + $jumlah_masuk WHERE id = $bahan_id";
         $execute = mysqli_query($database, $query_update);
 
-        if($execute) {
-            $pesan = "Stok berhasil ditambahkan";
+        if ($execute) {
+            $pesan = "Stok berhasil ditambahkan!";
         } else {
-            $eror = "Gagal menambahkan stok: " . mysqli_error($database);
+            $error = "Gagal menambahkan stok: " . mysqli_error($database);
         }
     } else {
-        $error = "silahkan pilih bahan dan masukan jumlah stok dengan benar.";
+        $error = "Silakan pilih bahan dan masukkan jumlah stok dengan benar.";
     }
 }
 
+// 8. Mengambil daftar bahan baku dari database untuk ditampilkan ke dalam pilihan (dropdown)
 $bahan_list = [];
 $result_bahan = mysqli_query($database, "SELECT id, nama, satuan_dasar, stok FROM bahan_baku ORDER BY nama ASC");
 if ($result_bahan) {
@@ -42,12 +48,13 @@ if ($result_bahan) {
 ?>
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manager Kedai Kopi Senja</title>
+    <title>Manager Kopi - Stok Masuk</title>
     <style>
+        /* Pengaturan Tampilan CSS Dasar */
         * {
             box-sizing: border-box;
             margin: 0;
@@ -59,7 +66,6 @@ if ($result_bahan) {
             height: 100vh;
             background-color: #f7f3ec;
         }
-        /* Sidebar */
         .sidebar {
             width: 250px;
             background-color: #2c221e;
@@ -112,14 +118,8 @@ if ($result_bahan) {
             text-align: center;
             border-radius: 6px;
             text-decoration: none;
-            transition: background-color 0.3s;
             font-size: 14px;
         }
-        .logout-button:hover {
-            background-color: #a93226;
-        }
-
-        /* Main Content */
         .main-content {
             flex: 1;
             padding: 30px;
@@ -153,6 +153,7 @@ if ($result_bahan) {
         select, input[type="number"] {
             width: 100%;
             padding: 10px;
+            border: 1px file solid #ccc;
             border: 1px solid #ccc;
             border-radius: 6px;
             font-size: 14px;
@@ -191,7 +192,8 @@ if ($result_bahan) {
     </style>
 </head>
 <body>
-    <!-- tampilan sidebarnya -->
+
+    <!-- Sidebar Kiri -->
     <div class="sidebar">
         <div class="brand-header">
             <img src="../asset/logo_senja.png" alt="Logo Kedai Kopi Senja">
@@ -210,24 +212,32 @@ if ($result_bahan) {
         <a href="logout.php" class="logout-button">Keluar</a>
     </div>
 
-    <!-- //tampilan utama -->
-     <div class="main-content">
+    <!-- Konten Utama Kanan -->
+    <div class="main-content">
         <div class="section-title">Form Input Stok Masuk</div>
 
         <div class="card">
+            <!-- 9. Menampilkan pesan sukses jika stok berhasil ditambah -->
             <?php if (!empty($pesan)): ?>
                 <div class="alert-success"><?php echo $pesan; ?></div>
             <?php endif; ?>
+
+            <!-- 10. Menampilkan pesan error jika ada kesalahan input -->
             <?php if (!empty($error)): ?>
                 <div class="alert-error"><?php echo $error; ?></div>
             <?php endif; ?>
 
+            <!-- Form untuk memilih bahan dan mengisi jumlah stok masuk -->
             <form action="" method="POST">
                 <div class="form-group">
                     <label for="bahan_id">Pilih Bahan Baku:</label>
                     <select name="bahan_id" id="bahan_id" required>
                         <option value="">-- Pilih Bahan Baku --</option>
-                        <?php foreach ($bahan_list as $b): ?>
+                        
+                        <?php 
+                        // 11. Perulangan menampilkan data bahan baku ke dalam pilihan dropdown
+                        foreach ($bahan_list as $b): 
+                        ?>
                             <option value="<?php echo $b['id']; ?>">
                                 <?php echo htmlspecialchars($b['nama']); ?> (Stok Saat Ini: <?php echo $b['stok']; ?> <?php echo $b['satuan_dasar']; ?>)
                             </option>
@@ -243,6 +253,7 @@ if ($result_bahan) {
                 <button type="submit" class="btn-submit">Simpan Stok Masuk</button>
             </form>
         </div>
-     </div>
+    </div>
+
 </body>
 </html>

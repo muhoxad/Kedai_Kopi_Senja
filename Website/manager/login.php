@@ -18,7 +18,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $_SESSION['peran'] = $row['peran'];
 
             if ($row['peran'] === 'Kasir') {
-                header("Location: kasir.php");
+                header("Location: ../kasir/buat_pesanan.php");
                 exit();
             }elseif ($row['peran'] === 'Manajer') {
                 header("Location: menu.php");

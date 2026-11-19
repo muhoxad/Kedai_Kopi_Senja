@@ -1,17 +1,18 @@
 <?php
 session_start();
-require_once 'koneksi.php';
+require_once 'koneksi.php'; //menghubungkan kedatabase
 
-// Hanya manager yang bisa mengakses
+//memastikan hanya manager yang ke halaman ini
 if (!isset($_SESSION['username']) || $_SESSION['peran'] !== 'Manajer') {
     header("Location: login.php");
     exit();
 }
 
+//variabel pesan
 $pesan = "";
 $error = "";
 
-// Ambil daftar bahan baku untuk pilihan resep
+// mengambil daftar bahan baku dari database
 $bahan_list = [];
 $result_bahan = mysqli_query($database, "SELECT id, nama, satuan_dasar FROM bahan_baku ORDER BY nama ASC");
 if ($result_bahan) {
@@ -20,36 +21,44 @@ if ($result_bahan) {
     }
 }
 
-// Proses form saat disubmit
+//proses submite pakai Method POST
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // mengamankan input nama menu dan kategori
     $nama_menu = mysqli_real_escape_string($database, $_POST['nama_menu']);
     $kategori = mysqli_real_escape_string($database, $_POST['kategori']);
+
+    //mengonversi harga jual menjadi angka desimal
     $harga_jual = floatval($_POST['harga_jual']);
-    
+
+    //menangkap array data bahan baku dan takaran 
     $bahan_ids = $_POST['bahan_id'] ?? [];
     $jumlahs = $_POST['jumlah'] ?? [];
 
+    //memastikan kolom utama tidak kosong
     if (!empty($nama_menu) && !empty($kategori) && $harga_jual > 0) {
-        // Simpan ke tabel menu
+        // query untuk menyimpan data menu baru ke dalam menu
         $query_menu = "INSERT INTO menu (nama_menu, kategori, harga_jual) VALUES ('$nama_menu', '$kategori', '$harga_jual')";
-        if (mysqli_query($database, $query_menu)) {
-            $menu_id = mysqli_insert_id($database); // Ambil ID menu yang baru saja dimasukkan
 
-            // Simpan resep ke tabel resep
+        if (mysqli_query($database, $query_menu)) {
+            // mengambil Id dari menu yang baru saja berhasil disimpan di database
+            $menu_id = mysqli_insert_id($database);
+
+            //perulangan untuk menyimpan setiap bahan resep kedalam resep
             for ($i = 0; $i < count($bahan_ids); $i++) {
                 $b_id = intval($bahan_ids[$i]);
                 $jml = floatval($jumlahs[$i]);
+
+                // jika bahan dan takaran valid akan dimasukan ke tabal resep
                 if ($b_id > 0 && $jml > 0) {
-                    mysqli_query($database, "INSERT INTO resep (menu_id, bahan_baku_id, jumlah) VALUES ($menu_id, $b_id, $jml)");
+                    mysqli_query($database, "INSERT INTO resep (menu_id, bahan_baku_id, jumlah) VALUE ($menu_id, $b_id, $jml)");
                 }
             }
-
-            $pesan = "Menu baru dan resep berhasil ditambahkan!";
+            $pesan = "Menu baaru dan resep berhasil ditambahkan"; 
         } else {
-            $error = "Gagal menyimpan menu: " . mysqli_error($database);
+            $error = "Gagal menyimpan Menu: " . mysqli_error($database);
         }
     } else {
-        $error = "Semua kolom wajib diisi dengan benar!";
+        $error = "semua kolom wajib di isi dengan benar";
     }
 }
 ?>
@@ -218,7 +227,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </style>
 </head>
 <body>
-
+    <!-- halaman sidebar -->
     <div class="sidebar">
         <div class="brand-header">
             <img src="../asset/logo_senja.png" alt="Logo Kedai Kopi Senja">
@@ -236,25 +245,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <a href="logout.php" class="logout-button">Keluar</a>
     </div>
 
+    <!-- halaman Utama -->
     <div class="main-content">
         <div class="section-title">Tambah Menu & Komposisi Resep</div>
 
         <div class="card">
+            <!-- menampilkan pesan jika berhasil -->
             <?php if (!empty($pesan)): ?>
                 <div class="alert-success"><?php echo $pesan; ?></div>
             <?php endif; ?>
+
+            <!-- menampikan pesan error -->
             <?php if (!empty($error)): ?>
                 <div class="alert-error"><?php echo $error; ?></div>
             <?php endif; ?>
 
+            <!-- input menu dan resep -->
             <form action="" method="POST">
                 <div class="form-group">
-                    <label for="nama_menu">Nama Menu:</label>
+                    <label for="nama_menu">Nama Menu: </label>
                     <input type="text" name="nama_menu" id="nama_menu" placeholder="Contoh: Kopi Susu Special" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="kategori">Kategori (Sesuai Aturan: Makanan / Minuman):</label>
+                    <label for="kategori">Kategori </label>
                     <select name="kategori" id="kategori" required>
                         <option value="">-- Pilih Kategori --</option>
                         <option value="Minuman">Minuman</option>
@@ -263,24 +277,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </div>
 
                 <div class="form-group">
-                    <label for="harga_jual">Harga Jual (Rp):</label>
+                    <label for="harga_jual">Harga Jual (Rp): </label>
                     <input type="number" step="any" name="harga_jual" id="harga_jual" placeholder="Contoh: 25000" required>
                 </div>
 
-                <label>Komposisi Bahan Baku (Resep):</label>
+                <label>Komposisi Bahan Baku (Resep): </label>
                 <div class="resep-box" id="resep-container">
                     <div class="resep-row">
-                        <select name="bahan_id[]" required style="flex: 2;">
-                            <option value="">-- Pilih Bahan Baku --</option>
+                        <!-- dropdoqn pilihan bahan baku -->
+                         <select name="bahan_id[]" required style="flex: 2;">
+                            <option value="">-- Pilih bahan Baku --</option>
                             <?php foreach ($bahan_list as $b): ?>
                                 <option value="<?php echo $b['id']; ?>"><?php echo htmlspecialchars($b['nama']); ?> (<?php echo $b['satuan_dasar']; ?>)</option>
                             <?php endforeach; ?>
-                        </select>
-                        <input type="number" step="any" name="jumlah[]" placeholder="Takaran" required style="flex: 1;">
+                         </select>
+                            
+                         <!-- input jumlah/takaran bahan yang digunakan -->
+                          <input type="number" step="any" name="jumlah[]" placeholder="Takaran" required style="flex: 1;">
                     </div>
                 </div>
+                <!-- tombol untuk menambah baris bahan resep -->
                 <button type="button" class="btn-add" onclick="tambahBarisResep()">+ Tambah Bahan Resep</button>
-                
                 <div style="margin-top: 20px;">
                     <button type="submit" class="btn-submit">Simpan Menu & Resep</button>
                     <a href="menu.php" style="margin-left: 10px; text-decoration: none; color: #666; font-size: 14px;">Kembali</a>
@@ -289,13 +306,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     </div>
 
+    // <!-- script javascipt untuk menambah baris resep -->
     <script>
         function tambahBarisResep() {
             const container = document.getElementById('resep-container');
             const row = document.createElement('div');
             row.className = 'resep-row';
             row.innerHTML = `
-                <select name="bahan_id[]" required style="flex: 2;">
+                <select name= "bahan_id[]" required style="flex: 2;">
                     <option value="">-- Pilih Bahan Baku --</option>
                     <?php foreach ($bahan_list as $b): ?>
                         <option value="<?php echo $b['id']; ?>"><?php echo htmlspecialchars($b['nama']); ?> (<?php echo $b['satuan_dasar']; ?>)</option>
@@ -307,5 +325,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             container.appendChild(row);
         }
     </script>
+
+
 </body>
 </html>

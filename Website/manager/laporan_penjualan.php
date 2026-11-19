@@ -14,7 +14,7 @@ $tanggal_selesai = date('Y-m-d');
 //klik tombol "tampilkan" akan mengambil nilai tanggal awal dan akhir
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $tanggal_mulai = $_POST['dari'] ?? $tanggal_mulai;
-    $tanggal_selesai = $_POST['mulai'] ?? $tanggal_selesai;
+    $tanggal_selesai = $_POST['sampai'] ?? $tanggal_selesai;
 }
 
 //mengambil data nama menu, total porsi terjual,dan total pendapatan
@@ -24,9 +24,9 @@ $query = "SELECT
             SUM(detail_transaksi.jumlah) AS total_porsi,
             SUM(detail_transaksi.subtotal) As total_pendapatan
         FROM detail_transaksi
-        JOIN transaksi ON detail_transaksi.transaksi_id = transaksi.id
-        JOIN menu ON detail_transaksi.menu_id = menu.id
-        WHERE transaksi.tanggal_waktu BETWEEN '$tanggal_mulai 00:00:00' AND '$tanggal_selesai 23:59:59'
+        JOIN transaksi ON detail_transaksi.id_transaksi = transaksi.id
+        JOIN menu ON detail_transaksi.id_menu = menu.id
+        WHERE transaksi.tanggal BETWEEN '$tanggal_mulai 00:00:00' AND '$tanggal_selesai 23:59:59'
         GROUP BY menu.id
         ORDER BY total_pendapatan DESC
 ";
@@ -285,7 +285,7 @@ if ($result) {
                             <td class="text-right">Rp <?php echo number_format($row['total_pendapatan'], 0, ',', '.'); ?></td> 
                         </tr>
                     <?php endforeach; ?> <!-- mengakhiri perulangan -->
-                    <php else: ?>
+                    <?php else: ?>
                         <!-- jika tidak ada data maka muncul text ini -->
                         <tr>
                             <td colspan="3" style="text-align: center; color: #777;">Tidak ada data penjualan saat ini</td>
