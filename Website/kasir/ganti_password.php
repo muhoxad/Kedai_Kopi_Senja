@@ -319,7 +319,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </form>
         </div>
 
-        <!-- Kartu Informasi Akun Saat Ini -->
+        <!-- Informasi Akun Saat Ini -->
         <div class="info-card">
             <h3>Akun Saat Ini</h3>
             <div class="info-group">

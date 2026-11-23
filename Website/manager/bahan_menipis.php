@@ -174,7 +174,7 @@ if ($result) {
     <div class="sidebar">
         <div class="brand-header">
             <img src="../asset/logo_senja.png" alt="Logo Kedai Kopi Senja">
-            <span>Manager kopi</span>
+            <span>Manager Kopi</span>
         </div>
 
         <ul>

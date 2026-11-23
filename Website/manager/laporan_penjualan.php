@@ -240,7 +240,7 @@ if ($result) {
             <li><a href="margin_menu.php">Margin Menu</a></li>
             <li><a href="ganti_password.php">Ganti Password</a></li>
         </ul>
-            <a href="logout.php" class="logout-buton">Keluar</a>
+            <a href="logout.php" class="logout-button">Keluar</a>
     </div>
 
     <!-- halaman utama -->

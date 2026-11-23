@@ -1,17 +1,31 @@
 <?php
-// 1. Mulai sesi & hubungkan ke database
+//  Mulai sesi & hubungkan ke database
 session_start();
 include 'koneksi.php';
 
-// 2. Cek apakah sudah login sebagai Manajer
+//  Cek apakah sudah login sebagai Manajer
 if (!isset($_SESSION['username']) || $_SESSION['peran'] !== 'Manajer') {
     header("Location: login.php");
     exit();
 }
 
 $pesan = "";
+    // mengubah status menu aktif/nonaktif
+if (isset($_GET['ubah_status']) && isset ($_GET['id'])) {
+    $id_menu = intval($_GET['id']);
+    $status_sekarang = $_GET['ubah_status'];
 
-// 3. Logika tombol Impor Menu CSV
+    // tentukan status
+    $status_baru = ($status_sekarang === 'Aktif') ? 'Nonaktif' : 'Aktif';
+
+    // updated status ke dalam database
+    mysqli_query($database, "UPDATE menu SET status = '$status_baru' WHERE id = $id_menu");
+    header("Location: menu.php");
+    exit();
+
+}
+
+// tombol Impor Menu CSV
 if (isset($_POST['proses_impor'])) {
     $nama_file = '../../impor/menu.csv';
 
@@ -37,7 +51,7 @@ if (isset($_POST['proses_impor'])) {
     }
 }
 
-// 4. Logika tombol Impor Resep CSV
+// Logika tombol Impor Resep CSV
 if (isset($_POST['proses_impor_resep'])) {
     $nama_file_resep = '../../impor/resep.csv';
 
@@ -286,6 +300,7 @@ if (isset($_POST['proses_impor_resep'])) {
                     <th>Nama Menu</th>
                     <th>Kategori</th>
                     <th>Harga Jual</th>
+                    <th>Status</th>
                     <th>Aksi</th>
                 </tr>
             </thead>
@@ -296,19 +311,28 @@ if (isset($_POST['proses_impor_resep'])) {
 
                 if (mysqli_num_rows($tampil) > 0) {
                     while ($data = mysqli_fetch_assoc($tampil)) {
+                        $status = isset($data['status']) ? $data['status'] : 'Aktif';
                         echo "<tr>";
                         echo "<td>" . $nomor++ . "</td>";
                         echo "<td><strong>" . htmlspecialchars($data['nama_menu']) . "</strong></td>";
                         echo "<td>" . htmlspecialchars($data['kategori']) . "</td>";
                         echo "<td>Rp " . number_format($data['harga_jual'], 0, ',', '.') . "</td>";
+                        echo "<td>";
+                        if ($status === 'Aktif') {
+                            echo "<span class='badge badge-aktif'>Aktif</span>";
+                        } else {
+                            echo "<span class='badge-nonaktif'>Nonaktif</span>";
+                        }
+                        echo "</td>";
                         echo "<td>
+                                <a href='menu.php?ubah_status=" . $status . "&id=" . $data['id'] . "' class='btn-table' style='color: " . ($status === 'Aktif' ? '#c0392b' : '#27ae60') . ";'>" . ($status === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan') . "</a>
                                 <a href='edit_menu.php?id=" . $data['id'] . "' class='btn-table'>Edit</a>
                                 <a href='hapus_menu.php?id=" . $data['id'] . "' class='btn-table' style='color: #c0392b;' onclick=\"return confirm('Yakin hapus menu ini?')\">Hapus</a>
                               </td>";
                         echo "</tr>";
                     }
                 } else {
-                    echo "<tr><td colspan='5' style='text-align: center; color: #777;'>Belum ada data menu. Silakan klik tombol <b>Impor Menu</b> di atas.</td></tr>";
+                    echo "<tr><td colspan='6' style='text-align: center; color: #777;'>Belum ada data menu. Silakan klik tombol <b>Impor Menu</b> di atas.</td></tr>";
                 }
                 ?>
             </tbody>
