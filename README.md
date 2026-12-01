@@ -68,8 +68,18 @@ Akun staf telah disiapkan di dalam database `db_kedai_kopi_senja`:
 - **Data Awal CSV & Seeder Demo:** Folder `impor/` (`bahan.csv`, `menu.csv`, `resep.csv`, `master_kategori_menu.csv`, `seed_stok_demo.csv`)
   - *Bahan yang disiapkan seeder:* Mengatur stok **Susu UHT** menjadi `0.3` liter (`300` ml).
 
-### Preview Diagram ERD
-![Entity Relationship Diagram Kedai Kopi Senja](docs/erd/ERD.diagram-ERD.drawio.jpg)
+### Preview Diagram Perancangan
+**1. Entity Relationship Diagram (ERD)**
+![Entity Relationship Diagram Kedai Kopi Senja](docs/ERD_.png)
+
+**2. Class Diagram (UML)**
+![Class Diagram Kedai Kopi Senja](docs/Class%20Diagram.png)
+
+**3. Activity Diagram**
+![Activity Diagram Kedai Kopi Senja](docs/Activity%20Diagram.png)
+
+**4. Use Case Diagram**
+![Use Case Diagram Kedai Kopi Senja](docs/UseCase%20Diagram.png)
 
 ---
 
