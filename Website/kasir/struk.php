@@ -1,7 +1,7 @@
 <?php
-// ==========================================
-// 1. INISIALISASI SESI DAN KONEKSI DATABASE
-// ==========================================
+
+// INISIALISASI SESI DAN KONEKSI DATABASE
+
 session_start();
 require_once '../manager/koneksi.php';
 

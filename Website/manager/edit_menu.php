@@ -12,14 +12,14 @@ if (!isset($_SESSION['username']) || $_SESSION['peran'] !== 'Manajer') {
 $pesan = "";
 $error = "";
 
-// 3. Ambil ID menu dari URL
+// 3. Ambil ID menu dari URL, validasi agar tidak kosong atau bernilai 0
 $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
 if ($id <= 0) {
     header("Location: menu.php");
     exit();
 }
 
-// 4. Ambil data menu berdasarkan ID
+// Ambil data menu berdasarkan ID
 $query_menu = "SELECT * FROM menu WHERE id = $id";
 $result_menu = mysqli_query($database, $query_menu);
 $menu = mysqli_fetch_assoc($result_menu);
@@ -29,9 +29,10 @@ if (!$menu) {
     exit();
 }
 
-$kode_menu_saat_ini = 'MNU-' . str_pad($id, 3, '0', STR_PAD_LEFT);
+// Membuat format kode menu yang konsisten (misal: MNU-001)
+$kode_menu_saat_ini = !empty($menu['kode']) ? $menu['kode'] : 'MNU-' . str_pad($id, 3, '0', STR_PAD_LEFT);
 
-// 5. Ambil daftar bahan baku untuk dropdown
+// 4. Ambil daftar bahan baku untuk pilihan dropdown
 $bahan_list = [];
 $result_bahan = mysqli_query($database, "SELECT * FROM bahan_baku ORDER BY nama ASC");
 if ($result_bahan) {
@@ -40,7 +41,7 @@ if ($result_bahan) {
     }
 }
 
-// 6. Ambil resep yang sudah ada berdasarkan kode_menu
+// 5. Ambil data resep yang sudah ada berdasarkan kode_menu
 $resep_existing = [];
 $result_resep = mysqli_query($database, "SELECT * FROM resep WHERE kode_menu = '$kode_menu_saat_ini'");
 if ($result_resep) {
@@ -49,9 +50,9 @@ if ($result_resep) {
     }
 }
 
-// 7. Proses form saat tombol "Simpan Perubahan" diklik
+// 6. Proses form saat tombol "Simpan Perubahan" diklik (Metode POST)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $nama_menu  = mysqli_real_escape_string($database, $_POST['nama_menu']);
+    $nama_menu  = mysqli_real_escape_string($database, trim($_POST['nama_menu']));
     $kategori   = mysqli_real_escape_string($database, $_POST['kategori']);
     $harga_jual = floatval($_POST['harga_jual']);
     
@@ -59,13 +60,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $takaran_list = $_POST['takaran'] ?? [];
     $satuan_list  = $_POST['satuan'] ?? [];
 
+    // Validasi input utama tidak boleh kosong dan harga jual harus di atas 0
     if (!empty($nama_menu) && !empty($kategori) && $harga_jual > 0) {
         $query_update = "UPDATE menu SET nama_menu = '$nama_menu', kategori = '$kategori', harga_jual = $harga_jual WHERE id = $id";
         
         if (mysqli_query($database, $query_update)) {
-            // Hapus resep lama, masukkan yang baru
+            // Hapus resep lama, lalu masukkan resep baru yang diperbarui
             mysqli_query($database, "DELETE FROM resep WHERE kode_menu = '$kode_menu_saat_ini'");
-
+            
+            // Perulangan untuk memasukkan setiap baris bahan resep baru
             for ($i = 0; $i < count($nama_bahans); $i++) {
                 $n_bahan = mysqli_real_escape_string($database, $nama_bahans[$i]);
                 $takaran = floatval($takaran_list[$i]);
@@ -78,7 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $pesan = "Menu dan komposisi resep berhasil diperbarui!";
             
-            // Refresh data setelah update
+            // Refresh data terbaru setelah update
             $result_menu = mysqli_query($database, "SELECT * FROM menu WHERE id = $id");
             $menu = mysqli_fetch_assoc($result_menu);
 
@@ -91,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = "Gagal memperbarui menu: " . mysqli_error($database);
         }
     } else {
-        $error = "Semua kolom wajib diisi dengan benar!";
+        $error = "Semua kolom wajib diisi dengan benar dan harga jual harus lebih dari 0!";
     }
 }
 ?>
@@ -308,7 +311,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <input type="number" step="any" name="harga_jual" id="harga_jual" value="<?php echo $menu['harga_jual']; ?>" required>
                 </div>
 
-                <label>Komposisi Bahan Baku (Resep):</label>
+                <label>Komposisi Bahan Baku (Resep): <small style="color: #666; font-weight: normal;">(Pastikan satuan resep sinkron dengan satuan dasar bahan di gudang)</small></label>
                 <div class="resep-box" id="resep-container">
                     <?php if (!empty($resep_existing)): ?>
                         <?php foreach ($resep_existing as $r): ?>
@@ -317,7 +320,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     <option value="">-- Pilih Bahan Baku --</option>
                                     <?php foreach ($bahan_list as $b): ?>
                                         <option value="<?php echo htmlspecialchars($b['nama']); ?>" <?php echo ($b['nama'] === $r['nama_bahan']) ? 'selected' : ''; ?>>
-                                            <?php echo htmlspecialchars($b['nama']); ?> (<?php echo $b['satuan_dasar']; ?>)
+                                            <?php echo htmlspecialchars($b['nama']); ?> (Satuan Dasar: <?php echo $b['satuan_dasar']; ?>)
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
@@ -329,7 +332,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     <option value="liter" <?php echo ($r['satuan'] === 'liter') ? 'selected' : ''; ?>>liter</option>
                                     <option value="pcs" <?php echo ($r['satuan'] === 'pcs') ? 'selected' : ''; ?>>pcs</option>
                                 </select>
-                                <button type="button" onclick="this.parentElement.remove()" style="background:#c0392b; color:#fff; border:none; padding:8px 12px; border-radius:4px; cursor:pointer;">X</button>
+                                <button type="button" onclick="this.parentElement.remove()" style="background:#c0392b; color:#fff; border:none; padding:8px 12px; border-radius:4px; cursor:pointer;" title="Hapus Baris">X</button>
                             </div>
                         <?php endforeach; ?>
                     <?php else: ?>
@@ -337,7 +340,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <select name="nama_bahan[]" required style="flex: 2;">
                                 <option value="">-- Pilih Bahan Baku --</option>
                                 <?php foreach ($bahan_list as $b): ?>
-                                    <option value="<?php echo htmlspecialchars($b['nama']); ?>"><?php echo htmlspecialchars($b['nama']); ?> (<?php echo $b['satuan_dasar']; ?>)</option>
+                                    <option value="<?php echo htmlspecialchars($b['nama']); ?>"><?php echo htmlspecialchars($b['nama']); ?> (Satuan Dasar: <?php echo $b['satuan_dasar']; ?>)</option>
                                 <?php endforeach; ?>
                             </select>
                             <input type="number" step="any" name="takaran[]" placeholder="Takaran" required style="flex: 1;">
@@ -370,7 +373,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <select name="nama_bahan[]" required style="flex: 2;">
                     <option value="">-- Pilih Bahan Baku --</option>
                     <?php foreach ($bahan_list as $b): ?>
-                        <option value="<?php echo htmlspecialchars($b['nama']); ?>"><?php echo htmlspecialchars($b['nama']); ?> (<?php echo $b['satuan_dasar']; ?>)</option>
+                        <option value="<?php echo htmlspecialchars($b['nama']); ?>"><?php echo htmlspecialchars($b['nama']); ?> (Satuan Dasar: <?php echo $b['satuan_dasar']; ?>)</option>
                     <?php endforeach; ?>
                 </select>
                 <input type="number" step="any" name="takaran[]" placeholder="Takaran" required style="flex: 1;">
@@ -381,7 +384,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <option value="liter">liter</option>
                     <option value="pcs">pcs</option>
                 </select>
-                <button type="button" onclick="this.parentElement.remove()" style="background:#c0392b; color:#fff; border:none; padding:8px 12px; border-radius:4px; cursor:pointer;">X</button>
+                <button type="button" onclick="this.parentElement.remove()" style="background:#c0392b; color:#fff; border:none; padding:8px 12px; border-radius:4px; cursor:pointer;" title="Hapus Baris">X</button>
             `;
             container.appendChild(row);
         }

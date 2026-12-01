@@ -1,7 +1,6 @@
 <?php
-// ==========================================
-// 1. INISIALISASI SESI DAN KONEKSI DATABASE
-// ==========================================
+
+// INISIALISASI SESI DAN KONEKSI DATABASE
 session_start();
 require_once '../manager/koneksi.php';
 
@@ -21,9 +20,8 @@ $q_user = mysqli_query($database, "SELECT * FROM pengguna WHERE username = '$use
 $data_user = mysqli_fetch_assoc($q_user);
 
 
-// ==========================================
-// 2. LOGIKA PROSES GANTI PASSWORD
-// ==========================================
+
+//  LOGIKA PROSES GANTI PASSWORD
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password_lama      = $_POST['password_lama'] ?? '';
     $password_baru      = $_POST['password_baru'] ?? '';

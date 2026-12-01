@@ -1,7 +1,6 @@
 <?php
-// ==========================================
+
 // 1. INISIALISASI SESI DAN KONEKSI DATABASE
-// ==========================================
 session_start();
 require_once '../manager/koneksi.php';
 
@@ -20,9 +19,7 @@ if (isset($_GET['sukses'])) {
 }
 
 
-// ==========================================
 // helper FUNGSI KONVERSI SATUAN
-// ==========================================
 function konversiKeSatuanDasar($takaran, $satuan_resep, $satuan_dasar) {
     $sr = strtolower(trim($satuan_resep));
     $sd = strtolower(trim($satuan_dasar));
@@ -36,9 +33,8 @@ function konversiKeSatuanDasar($takaran, $satuan_resep, $satuan_dasar) {
 }
 
 
-// ==========================================
-// 2. LOGIKA UBAH STATUS & PENGEMBALIAN STOK SAAT BATAL
-// ==========================================
+
+//  LOGIKA UBAH STATUS & PENGEMBALIAN STOK SAAT BATAL
 if (isset($_GET['aksi']) && isset($_GET['id'])) {
     $id_trx = intval($_GET['id']);
     $aksi   = $_GET['aksi'];
@@ -63,7 +59,7 @@ if (isset($_GET['aksi']) && isset($_GET['id'])) {
         $data_trx = mysqli_fetch_assoc($q_cek);
 
         if ($data_trx && $data_trx['status'] === 'Baru') {
-            // 1. Ambil detail menu apa saja yang dibeli pada transaksi ini
+            //  Ambil detail menu apa saja yang dibeli pada transaksi ini
             $q_det = mysqli_query($database, "SELECT dt.*, m.kode FROM detail_transaksi dt JOIN menu m ON dt.id_menu = m.id WHERE dt.id_transaksi = $id_trx");
             
             while ($det = mysqli_fetch_assoc($q_det)) {
@@ -96,7 +92,7 @@ if (isset($_GET['aksi']) && isset($_GET['id'])) {
                 }
             }
 
-            // 2. Ubah status transaksi menjadi 'Dibatalkan'
+            // Ubah status transaksi menjadi 'Dibatalkan'
             mysqli_query($database, "UPDATE transaksi SET status = 'Dibatalkan' WHERE id = $id_trx");
         }
 

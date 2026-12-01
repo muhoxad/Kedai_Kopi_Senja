@@ -20,11 +20,12 @@ if (isset($_POST['proses_impor_bahan'])) {
     if (file_exists($nama_file_bahan)) {
         $buka_file = fopen($nama_file_bahan, "r");
 
+        // mengecek  ke database bahan
         while (($isi = fgetcsv($buka_file, 1000, ",")) !== FALSE) {
             if ($isi[0] == "kode" || $isi[0] == "nama_bahan" || $isi[0] == "id") {
                 continue;
             }
-
+            // Menampung data kolom dari CSV ke variabel
             $kode   = $isi[0];
             $nama   = $isi[1];
             $stok   = $isi[2];
@@ -33,12 +34,13 @@ if (isset($_POST['proses_impor_bahan'])) {
 
             // Cek apakah data sudah ada berdasarkan kode, jika belum masukkan
             $cek_data = mysqli_query($database, "SELECT * FROM bahan_baku WHERE kode = '$kode'");
+            // mencegah duplikasi jika impor berteken berkali kali
             if (mysqli_num_rows($cek_data) == 0) {
                 mysqli_query($database, "INSERT INTO bahan_baku (kode, nama, stok, satuan_dasar, harga_per_satuan) VALUES ('$kode', '$nama', '$stok', '$satuan', '$harga')");
             }
         }
 
-        fclose($buka_file);
+        fclose($buka_file); // Menutup file CSV setelah selesai dibaca
         $pesan = "Berhasil mengimpor data bahan baku dari CSV!";
     } else {
         $pesan = "File bahan.csv tidak ditemukan di folder impor!";
@@ -53,19 +55,22 @@ $tanggal_pembaruan = "-";
 $harga_api = [];
 
 $ch = curl_init($url_api);
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-curl_setopt($ch, CURLOPT_HTTPHEADER, [
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true); 
+curl_setopt($ch, CURLOPT_HTTPHEADER, [ // Menyertakan API Key di header
     'X-API-Key: '. $api_key
 ]);
-curl_setopt($ch, CURLOPT_TIMEOUT, 5);
+curl_setopt($ch, CURLOPT_TIMEOUT, 5); // Batas waktu koneksi 5 detik (mencegah hang)
 
 $response = curl_exec($ch);
 $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 curl_close($ch);
 
+// Mengecek apakah koneksi ke API
 if ($http_code === 200 && $response) {
     $data_json = json_decode($response, true);
     $tanggal_pembaruan = $data_json['diperbarui'] ?? '-';
+
+    // Jika data harga tersedia, masukkan ke dalam array $harga_api
     if (isset($data_json['data'])) {
         foreach ($data_json['data'] as $item) {
             $harga_api[$item['nama']] = $item['harga_per_satuan'];

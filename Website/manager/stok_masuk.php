@@ -1,29 +1,29 @@
 <?php
-// 1. Memulai sesi login pengguna
+//  Memulai sesi login pengguna
 session_start();
 
-// 2. Menghubungkan ke file koneksi database
+//  Menghubungkan ke file koneksi database
 require_once 'koneksi.php';
 
-// 3. Mengecek apakah yang akses benar-benar Manajer
+//  Mengecek apakah yang akses benar-benar Manajer
 if (!isset($_SESSION['username']) || $_SESSION['peran'] !== 'Manajer') {
     header("Location: login.php");
     exit();
 }
 
-// 4. Menyiapkan variabel penampung pesan sukses atau error
+//  Menyiapkan variabel penampung pesan sukses atau error
 $pesan = "";
 $error = "";
 
-// 5. Mengecek apakah form dikirim menggunakan metode POST
+//  Mengecek apakah form dikirim menggunakan metode POST
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $bahan_id     = intval($_POST['bahan_id']);     // Mengambil ID bahan yang dipilih
     $jumlah_masuk = floatval($_POST['jumlah_masuk']); // Mengambil jumlah stok yang dimasukkan
 
-    // 6. Validasi sederhana: pastikan bahan dipilih dan jumlahnya lebih dari 0
+    // Validasi sederhana: pastikan bahan dipilih dan jumlahnya lebih dari 0
     if ($bahan_id > 0 && $jumlah_masuk > 0) {
         
-        // 7. Perintah SQL untuk menambahkan stok lama dengan stok baru di tabel 'bahan_baku'
+        // Perintah SQL untuk menambahkan stok lama dengan stok baru di tabel 'bahan_baku'
         $query_update = "UPDATE bahan_baku SET stok = stok + $jumlah_masuk WHERE id = $bahan_id";
         $execute = mysqli_query($database, $query_update);
 
@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// 8. Mengambil daftar bahan baku dari database untuk ditampilkan ke dalam pilihan (dropdown)
+// Mengambil daftar bahan baku dari database untuk ditampilkan ke dalam pilihan (dropdown)
 $bahan_list = [];
 $result_bahan = mysqli_query($database, "SELECT id, nama, satuan_dasar, stok FROM bahan_baku ORDER BY nama ASC");
 if ($result_bahan) {

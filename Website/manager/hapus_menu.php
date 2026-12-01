@@ -13,15 +13,15 @@ if (isset($_GET['id'])) {
     $id = intval($_GET['id']);
 
     if ($id > 0) {
-        // 1. Hapus terlebih dahulu data resep yang terkait dengan menu ini (untuk menjaga integritas database)
+        //  Hapus terlebih dahulu data resep yang terkait dengan menu ini )
         mysqli_query($database, "DELETE FROM resep WHERE menu_id = $id");
 
-        // 2. Hapus data menu utamanya
+        //  Hapus data menu utamanya
         $query_hapus = "DELETE FROM menu WHERE id = $id";
         $execute = mysqli_query($database, $query_hapus);
 
         if ($execute) {
-            // Berhasil dihapus, arahkan kembali ke halaman menu dengan pesan sukses (opsional)
+            // Berhasil dihapus, arahkan kembali ke halaman menu dengan pesan sukses 
             header("Location: menu.php?status=sukses_hapus");
             exit();
         } else {

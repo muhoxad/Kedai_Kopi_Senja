@@ -28,27 +28,39 @@ if ($result_menu) {
 
         $total_hpp = 0;
         if ($result_resep) {
+            // Menghitung total HPP berdasarkan takaran resep dikali harga bahan per satuan
             while ($r = mysqli_fetch_assoc($result_resep)) {
                 $takaran = floatval($r['takaran']);
                 $satuan_resep = strtolower(trim($r['satuan']));
                 $harga_satuan = floatval($r['harga_per_satuan']);
                 $satuan_dasar = strtolower(trim($r['satuan_dasar']));
 
-                // Faktor konversi satuan resep ke satuan dasar bahan baku
+                // Faktor konversi satuan resep ke satuan dasar bahan baku dengan PENGAMAN (Safeguard)
                 $faktor = 1;
+                $satuan_valid = true;
+
                 if (($satuan_resep == 'g' && $satuan_dasar == 'kg') || 
                     ($satuan_resep == 'ml' && $satuan_dasar == 'liter') || 
+                    ($satuan_resep == 'ml' && $satuan_dasar == 'l') || 
                     ($satuan_resep == 'mg' && $satuan_dasar == 'g')) {
                     $faktor = 0.001;
                 } elseif (($satuan_resep == 'kg' && $satuan_dasar == 'g') || 
-                          ($satuan_resep == 'liter' && $satuan_dasar == 'ml')) {
+                          ($satuan_resep == 'liter' && $satuan_dasar == 'ml') || 
+                          ($satuan_resep == 'l' && $satuan_dasar == 'ml')) {
                     $faktor = 1000;
+                } elseif ($satuan_resep === $satuan_dasar || ($satuan_resep == 'pcs' && $satuan_dasar == 'pcs')) {
+                    $faktor = 1;
+                } else {
+                    // PENGAMAN UTAMA: Jika satuan tidak sejenis, set faktor 0 agar HPP tidak meledak & laporan aman
+                    $faktor = 0;
+                    $satuan_valid = false;
                 }
 
-                $total_hpp += ($takaran * $faktor * $harga_satuan);
+                // Akumulasi total HPP per menu hanya jika satuan valid
+                $total_hpp += ($satuan_valid) ? ($takaran * $faktor * $harga_satuan) : 0;
             }
         }
-
+        // Menyimpan hasil perhitungan HPP ke dalam array menu
         $m['total_hpp'] = $total_hpp;
         $menu_list[] = $m;
     }
@@ -174,6 +186,14 @@ if ($result_menu) {
             font-weight: bold;
             font-size: 12px;
         }
+        .badge-danger {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 12px;
+        }
     </style>
 </head>
 <body>
@@ -226,9 +246,15 @@ if ($result_menu) {
                                 <td>Rp <?php echo number_format($hpp, 2, ',', '.'); ?></td>
                                 <td>Rp <?php echo number_format($harga_jual, 2, ',', '.'); ?></td>
                                 <td>
-                                    <span class="badge-profit">
-                                        Rp <?php echo number_format($profit, 2, ',', '.'); ?> (<?php echo round($persentase, 1); ?>%)
-                                    </span>
+                                    <?php if ($profit >= 0): ?>
+                                        <span class="badge-profit">
+                                            Rp <?php echo number_format($profit, 2, ',', '.'); ?> (<?php echo round($persentase, 1); ?>%)
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="badge-danger">
+                                            Rp <?php echo number_format($profit, 2, ',', '.'); ?> (<?php echo round($persentase, 1); ?>%) [Satuan Resep Tidak Valid]
+                                        </span>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

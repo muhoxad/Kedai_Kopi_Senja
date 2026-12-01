@@ -57,17 +57,18 @@ if (isset($_POST['proses_impor_resep'])) {
 
     if (file_exists($nama_file_resep)) {
         $buka_file = fopen($nama_file_resep, "r");
-
+        // Membaca isi file CSV baris demi baris
         while (($isi = fgetcsv($buka_file, 1000, ",")) !== FALSE) {
+            // Melewati baris judul (header) pada CSV
             if ($isi[0] == "kode" || $isi[0] == "kode_menu" || $isi[0] == "id") {
                 continue;
             }
-
+            // Menampung dan membersihkan data dari CSV
             $kode_menu  = mysqli_real_escape_string($database, $isi[0]);
             $nama_bahan = mysqli_real_escape_string($database, $isi[1]);
             $takaran    = floatval($isi[2]);
             $satuan     = mysqli_real_escape_string($database, $isi[3]);
-
+            // Memasukkan data resep ke database
             mysqli_query($database, "INSERT INTO resep (kode_menu, nama_bahan, takaran, satuan) VALUES ('$kode_menu', '$nama_bahan', $takaran, '$satuan')");
         }
 

@@ -1,9 +1,9 @@
 <?php
-// 1. Memulai sesi & menghubungkan ke database MySQL
+//  Memulai sesi & menghubungkan ke database MySQL
 session_start();
 require_once 'koneksi.php';
 
-// 2. Memastikan hanya Manajer yang bisa mengakses halaman ini
+// Memastikan hanya Manajer yang bisa mengakses halaman ini
 if (!isset($_SESSION['username']) || $_SESSION['peran'] !== 'Manajer') {
     header("Location: login.php");
     exit();
@@ -12,14 +12,14 @@ if (!isset($_SESSION['username']) || $_SESSION['peran'] !== 'Manajer') {
 $pesan = "";
 $error = "";
 
-// 3. Ambil ID bahan dari URL
+//  Ambil ID bahan dari URL
 $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
 if ($id <= 0) {
     header("Location: bahan.php");
     exit();
 }
 
-// 4. Ambil data bahan berdasarkan ID
+//  Ambil data bahan berdasarkan ID
 $query_bahan = "SELECT * FROM bahan_baku WHERE id = $id";
 $result_bahan = mysqli_query($database, $query_bahan);
 $bahan = mysqli_fetch_assoc($result_bahan);
@@ -29,7 +29,7 @@ if (!$bahan) {
     exit();
 }
 
-// 5. Proses form saat tombol "Simpan Perubahan" diklik
+//  Proses form saat tombol "Simpan Perubahan" diklik
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nama          = mysqli_real_escape_string($database, $_POST['nama']);
     $stok          = floatval($_POST['stok']);

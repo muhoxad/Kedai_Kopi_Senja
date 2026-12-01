@@ -1,35 +1,47 @@
 <?php
+// 1. Memulai sesi & menghubungkan ke file database
 session_start();
-// Sesuaikan path koneksi dengan foldermu
 require_once '../manager/koneksi.php';
 
-// Cek sesi login Kasir
+// 2. Validasi hak akses: memastikan hanya peranan 'Kasir' yang bisa mengakses halaman ini
 if (!isset($_SESSION['username']) || $_SESSION['peran'] !== 'Kasir') {
     header("Location: ../manager/login.php");
     exit();
 }
 
-// Inisialisasi keranjang belanja di Session
+// Inisialisasi keranjang belanja di dalam Session jika belum ada
 if (!isset($_SESSION['keranjang_kasir'])) {
     $_SESSION['keranjang_kasir'] = [];
 }
 
 $pesan_error = "";
 
-// Helper konversi satuan resep ke satuan dasar gudang
+// 3. Fungsi Helper: Konversi satuan resep ke satuan dasar gudang dengan PENGAMAN (Safeguard)
 function konversiKeSatuanDasar($takaran, $satuan_resep, $satuan_dasar) {
     $sr = strtolower(trim($satuan_resep));
     $sd = strtolower(trim($satuan_dasar));
 
+    // Jika satuan sama persis, tidak perlu konversi
+    if ($sr === $sd) return $takaran;
+
+    // Konversi Berat: gram ke kg atau sebaliknya
     if ($sr === 'g' && $sd === 'kg') return $takaran / 1000;
     if ($sr === 'kg' && $sd === 'g') return $takaran * 1000;
+    
+    // Konversi Volume: ml ke liter/l atau sebaliknya
     if ($sr === 'ml' && ($sd === 'liter' || $sd === 'l')) return $takaran / 1000;
     if (($sr === 'liter' || $sr === 'l') && $sd === 'ml') return $takaran * 1000;
+
+    // PENGAMAN UTAMA: Jika satuan tidak sejenis (misal gram dicampur ml atau pcs),
+    // kembalikan nilai 0 atau takaran aman agar tidak terjadi salah hitung fatal pada stok gudang.
+    if ($sr !== $sd) {
+        return 0; 
+    }
 
     return $takaran;
 }
 
-// 1. LOGIKA TAMBAH / KURANG / HAPUS ITEM DI KERANJANG (Murni via URL / PHP Link)
+// 4. Logika Aksi Keranjang: Tambah, Kurang, atau Hapus Item via Parameter URL (GET)
 if (isset($_GET['aksi']) && isset($_GET['id'])) {
     $id_menu = intval($_GET['id']);
     $aksi    = $_GET['aksi'];
@@ -53,7 +65,7 @@ if (isset($_GET['aksi']) && isset($_GET['id'])) {
     exit();
 }
 
-// 2. LOGIKA PROSES PESANAN & POTONG STOK OTOMATIS
+// 5. Logika Proses Pembuatan Pesanan & Potong Stok Otomatis (Metode POST)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['buat_pesanan'])) {
     $nama_pelanggan = mysqli_real_escape_string($database, trim($_POST['nama_pelanggan']));
     $no_meja        = intval($_POST['no_meja']);
@@ -92,7 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['buat_pesanan'])) {
             }
         }
 
-        // Cek stok bahan di database
+        // 6. Pengecekan Ketersediaan Stok Bahan di Database
         $bahan_kurang = [];
         $potongan_stok = [];
 
@@ -103,7 +115,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['buat_pesanan'])) {
 
             if ($b_data) {
                 $butuh_dasar = konversiKeSatuanDasar($info['takaran_resep'], $info['satuan_resep'], $b_data['satuan_dasar']);
-                if ($b_data['stok'] < $butuh_dasar) {
+                
+                // Jika konversi menghasilkan 0 akibat salah satuan, beri peringatan validasi
+                if ($butuh_dasar === 0 && $info['satuan_resep'] !== $b_data['satuan_dasar']) {
+                    $bahan_kurang[] = "$nama_b (satuan resep tidak valid dengan gudang)";
+                } elseif ($b_data['stok'] < $butuh_dasar) {
                     $bahan_kurang[] = "$nama_b (kurang dari stok gudang)";
                 } else {
                     $potongan_stok[$b_data['id']] = $butuh_dasar;
@@ -112,7 +128,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['buat_pesanan'])) {
         }
 
         if (!empty($bahan_kurang)) {
-            $pesan_error = "Pesanan ditolak! Bahan baku tidak mencukupi: " . implode(", ", $bahan_kurang);
+            $pesan_error = "Pesanan ditolak! Bahan baku tidak mencukupi atau ada kesalahan satuan: " . implode(", ", $bahan_kurang);
         } else {
             $service = $subtotal * 0.05;
             $pajak   = ($subtotal + $service) * 0.10;
@@ -149,7 +165,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['buat_pesanan'])) {
     }
 }
 
-// 3. AMBIL DATA MENU & STATUS KETERSEDIAAN
+// 7. AMBIL DATA MENU & STATUS KETERSEDIAAN
 $menu_minuman = [];
 $menu_makanan = [];
 

@@ -1,9 +1,9 @@
 <?php
-// 1. Memulai sesi & menghubungkan ke database MySQL
+//  Memulai sesi & menghubungkan ke database MySQL
 session_start();
 require_once 'koneksi.php';
 
-// 2. Memastikan hanya Manajer yang bisa mengakses halaman ini
+//  Memastikan hanya Manajer yang bisa mengakses halaman ini
 if (!isset($_SESSION['username']) || $_SESSION['peran'] !== 'Manajer') {
     header("Location: login.php");
     exit();
@@ -12,7 +12,7 @@ if (!isset($_SESSION['username']) || $_SESSION['peran'] !== 'Manajer') {
 $pesan = "";
 $error = "";
 
-// 3. Proses form saat tombol "Simpan Bahan" diklik
+//  Proses form saat tombol "Simpan Bahan" diklik
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $kode          = mysqli_real_escape_string($database, $_POST['kode']);
     $nama          = mysqli_real_escape_string($database, $_POST['nama']);

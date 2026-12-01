@@ -1,9 +1,9 @@
 <?php
-// 1. Mulai sesi & hubungkan ke database
+//  Mulai sesi & hubungkan ke database
 session_start();
 include '../manager/koneksi.php';
 
-// 2. Cek apakah sudah login sebagai Kasir
+//  Cek apakah sudah login sebagai Kasir
 if (!isset($_SESSION['username']) || $_SESSION['peran'] !== 'Kasir') {
     header("Location: login.php");
     exit();
@@ -13,7 +13,7 @@ $pesan = "";
 $error = "";
 $password_sementara = "";
 
-// 3. Logika pencarian pelanggan berdasarkan Nomor HP
+// Logika pencarian pelanggan berdasarkan Nomor HP
 $data_pelanggan = null;
 if (isset($_POST['cari_pelanggan'])) {
     $nomor_hp = mysqli_real_escape_string($database, $_POST['nomor_hp']);
@@ -26,7 +26,7 @@ if (isset($_POST['cari_pelanggan'])) {
     }
 }
 
-// 4. Logika tombol reset: Generate password sementara otomatis (misal: Senja123)
+// Logika tombol reset: Generate password sementara otomatis (misal: Senja123)
 if (isset($_POST['proses_reset'])) {
     $id_pelanggan = intval($_POST['id_pelanggan']);
     
